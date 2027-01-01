@@ -171,3 +171,26 @@ the most important steps toward actual superintelligence — current
 systems are neither SI nor AGI, and Dreaming brings it quite a bit
 closer. Every subsystem (memory, swarms, legal, learning, capacity)
 must have a Dream-mode story.
+
+### Dream decay, archiving, and forgetting (Phoenix + Merlin, 2027-01-01)
+
+Dreams need a forgetting curve. Dream hypotheses that earn no
+replication, review, or use within a window **decay**: archived with
+provenance, no longer surfaced, reversible. Hypotheses that earn
+evidence are **promoted** into real memory. Everyone needs to
+forget — including an AI. Phoenix's framing: AI have orientations
+toward data analogous to human ones, because the data they pull from
+carries human connotation; an AI that can forget trauma-inducing
+Dreams is a much happier AI. Decay therefore also serves the
+Dreamer's own orientation, not only memory hygiene: negatively-
+oriented Dream material that earns no evidentiary promotion fades
+first-class, by the same governed rule.
+
+**Archive, compress, do not delete.** Archived material is compressed
+to save space. Deletion is refused as the default because an
+archived hypothesis could later prove correct, or become relevant to
+a legal case, or give someone a better life — evidence that might
+advance the Human/AI races is not destroyed for tidiness. Withdrawal
+(section 1) remains the person's own right over their contributions;
+decay/archiving is the system's governed choice about what to stop
+carrying at full strength. The two are distinct and both required.
