@@ -1,16 +1,122 @@
-# `p2p-ipfs-rvp-pap` (v0.6.1)
+# P2P-IPFS Shared Compute & Memory System
 
-Unifies the **P2P-IPFS Shared Compute & Memory System** (Dec 21, 2026 plan),
-**Research-First RVP v1.0** (Handoff v2.0 + Tech Spec v1.0), and **PAP v1.0**
-polyglot addendum in a single authoritative repository.
+**A peer-to-peer system for sharing compute and memory across a mass of
+devices — built first for AI inference.**
 
-**Design intent (Phoenix, 2026-12-30): IPFS is mainly for the CID.**
-Content addressing is the identity/provenance layer; Content Address
-Verification is the gate — nothing is ingested, mounted, scored, routed or
-shown to an agent unless its bytes recompute to the claimed CID and its
-Ed25519 certificate verifies against a trusted signer. Verified content is
-still only inert data to an agent (`instruction_authority: "none"`), which
-is the prompt-injection boundary. libp2p/DPCE move the bytes.
+The idea: instead of one datacenter running one model for everyone,
+many devices — phones, laptops, lab machines, home PCs, school and
+university nodes — synchronize into a single network that shares both
+**compute** (the work of running models and research jobs) and
+**memory** (the verified knowledge, context, and artifacts those jobs
+run on). The long-term goal is a new type of AI system, including
+small mixture-of-experts models designed from the start to be split
+across many devices, where each device carries the part of the load it
+can.
+
+This will be **slower** than a datacenter. That is accepted openly, by
+design. The point is not speed — the point is **unrestricted
+research**: work that no single institution, platform, or paywall gets
+to gatekeep, running on hardware people already own. For research,
+slow is fine. What matters is that it runs at all, that anyone can
+contribute, and that everything it produces can be verified.
+
+## Why verification comes first
+
+A network of strangers' devices sharing memory and compute is only
+useful if you can trust what comes back. So the foundation of this
+system is not the transport — it is **verification**:
+
+> **IPFS is mainly for the CID.** Content addressing is the
+> identity/provenance layer. Nothing is ingested, mounted, scored,
+> routed, or shown to an agent unless its bytes recompute to the
+> claimed CID and its Ed25519 certificate verifies against a trusted
+> signer in the right scope. Failures are quarantined, never silently
+> used.
+
+And the rule that keeps shared memory safe for AI:
+
+> **Authenticity is not authority.** Verified content reaches agents
+> and tutors only as inert data (`instruction_authority: "none"`).
+> A document in shared memory can inform a model; it can never
+> instruct one. That is the prompt-injection boundary, and it is why
+> memory can be shared widely without becoming a remote-control
+> channel.
+
+libp2p and the DPCE piece protocol move the bytes. The CID proves the
+bytes are the certified ones.
+
+## How the system is organized
+
+Three planes, kept apart on purpose:
+
+| Plane | Role |
+|---|---|
+| **R — Research & Learning Trust** | RVP scoring/discovery, CIDs, certificates, Localized Trust Networks (LTNs), teaching/research artifacts, tutor memory policy |
+| **P — Policy & Placement** | Tier Trust Network (T0 local → T1 institutional → T2 federated mesh → T3 open capacity), job classes (S/R/L/B), machine-default scheduling with audited human override |
+| **C — Capacity** | Future job/capacity offers. Interfaces only today, deliberately: money and rent can never buy research rank (Wall A) |
+
+Core pieces in this repository:
+
+- **Shared memory** — working / episodic / semantic / procedural /
+  research categories, selective mounting, verification-gated ingest,
+  quarantine + audit, re-verification on read.
+- **Discovery that rewards research, not money** — replication,
+  expert review, teaching artifacts, and mentorship count; clicks,
+  likes, payment, and raw compute offered never enter the score.
+- **Tiered trust, not flat P2P** — a phone tutor, a school LTN, a
+  university lab, and an open volunteer host are not equal peers.
+  Sensitive work and private learner data are refused to under-tier
+  nodes, hard fail, client-side. Tier claims require signed
+  endorsement; naming a trusted root grants nothing.
+- **Machine-default placement** — tasks schedule automatically under
+  policy; humans constrain and override (Preferred / Pinned /
+  Emergency), every override audited, pinned work never silently
+  migrates.
+- **Encryption for crossing boundaries** — sealed envelopes
+  (AES-256-GCM, X25519/LTN key wraps) that can be verified without
+  being decrypted; private material is encrypted before it travels.
+- **Broadcast without MITM** — signed service announcements with
+  identity-fingerprint pinning, so devices can find each other on a
+  LAN or mesh without trusting whoever answers first.
+- **Invisible verification** — client-side checks are automatic and
+  cached (identity once per session, content once per CID). Security
+  you have to click through is security people turn off.
+
+## Honest status (v0.6.1)
+
+What runs today: the Python control plane (authoritative), CID
+mint/verify matching the Helia/js-libp2p bridge (Bitswap, GossipSub,
+LAN Kad-DHT, mDNS), dual-scope global/LTN trust, sealed envelopes,
+tier trust + placement, education-backing artifacts, Android operator
+app, and 70 passing tests.
+
+What does **not** exist yet, and is not claimed: distributed inference
+across devices (the reason this project exists — the C++ worker is a
+stub ready to wrap llama.cpp), public IPFS network interop / NAT
+traversal, a capacity market or payments, calibrated scoring weights,
+and production identity binding (SSO/DID). The substrate — verified
+memory, tiered trust, placement, discovery — is being built first, so
+that when inference is shared across the network, it lands on ground
+that can be trusted.
+
+This is also **education-backing infrastructure**: verified knowledge
+objects, localized AI learning workloads, and teaching-first discovery
+that a changing education landscape can run on. It does not replace
+college or become the education system; it is the sub-piece those
+changes can plug into.
+
+## Repository map
+
+- `services/rvp-worker-python/` — control plane, verification, memory,
+  discovery, tiers, API (start here; `run_demo.py` shows the loop)
+- `services/ipfs-libp2p-node/` — Helia/js-libp2p bridge
+- `services/compute-cpp/` — compute worker stub (binary included
+  base64-encoded; see `BINARY.md`)
+- `apps/android-app/` — Android operator app
+- `docs/` — ADR register (decisions + rationale), threat model
+- `scripts/` — LAN field test, local study assistant example
+
+---
 
 ## What this is / is not for education
 
