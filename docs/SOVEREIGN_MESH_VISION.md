@@ -121,3 +121,50 @@ memory that can be shared without becoming a remote-control channel,
 teachers and science prioritized over money, and an AI that dreams
 with its team overnight and shows its work in the morning. How will
 you use your sovereign node to shape the future?
+
+## Phoenix's decisions (2027-01-01)
+
+1. **Right to withdraw.** People can withdraw themselves and their
+   contributions. Phoenix had taken this for granted as included; it
+   is now explicit: withdrawal semantics (tombstone/revoke, scope
+   propagation, what already-replicated copies owe) are a required
+   design item, not an afterthought.
+2. **Dataset sharing that feels like pooled RAM.** It is not literal
+   RAM pooling; it is dataset/model sharding across devices, but the
+   experience must be *like* shared RAM. Phoenix's ambition: a
+   ~1 terabyte AI, built to rival frontier-class models, running
+   across hundreds of thousands of devices. (Ambition recorded as
+   Phoenix's; no capability claim is made by this repo.)
+3. **Hashed embeddings are very important** and must be solved.
+   Phoenix suggests a shared encryption key may be part of the
+   answer and delegates the mechanism design. Direction: embeddings
+   inherit trust scopes; LTN-scoped embedding spaces under LTN keys
+   (sealed-envelope machinery), similarity search inside the scope
+   boundary, global only for already-public material. Mechanism to
+   be specified in contract, with leakage treated honestly.
+4. **The Dream cycle is cross-reference oriented.** All AIs in an
+   extremely contemplative state, checking scientific ideas in a
+   structured way. Each AI's Dream personality is specific to its
+   model type, its strengths, and the `.pmem` it holds. Dream is a
+   noun here and is capitalized.
+5. **Sovereign Legal Shield = legal information as close to an actual
+   lawyer as possible**, with lawyers brought into the project:
+   case-type-specific `.pmem`, AIs that Dream about the case,
+   envision counter-arguments, run datasets on how similar past
+   cases turned out, and produce reports/findings that the legal
+   team reviews, signs, and files — making their job as easy as
+   paperwork. Human lawyers sign and file; the system prepares.
+6. **Compute Dollar Hours / device rental is opt-in.** People may
+   let their devices be "bought"/rented (e.g. a home datacenter
+   others rent), but the **Research First** vision is the standard
+   of the software. Rental is Plane C capacity; it does not buy
+   research rank (Wall A stands).
+
+**`.pmem` is the backbone of the entire Memory System** — a shared,
+unique memory file type that gives the system its own personality,
+unlike anyone else's. And **everything works with the Sleep/Dream
+Cycle**: letting AI Dream like humans is, in Phoenix's view, one of
+the most important steps toward actual superintelligence — current
+systems are neither SI nor AGI, and Dreaming brings it quite a bit
+closer. Every subsystem (memory, swarms, legal, learning, capacity)
+must have a Dream-mode story.
