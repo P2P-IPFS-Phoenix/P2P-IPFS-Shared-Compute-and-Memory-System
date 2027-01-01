@@ -105,6 +105,186 @@ that a changing education landscape can run on. It does not replace
 college or become the education system; it is the sub-piece those
 changes can plug into.
 
+
+## Every component, and how it works
+
+### Identity & verification (the gate everything passes through)
+
+- **`cid.py` — content addressing.** Pure-Python CIDv1 (raw codec,
+  sha2-256, base32). Payloads ≤256 KiB are a single block; larger ones
+  split into 256 KiB pieces under a canonical-JSON piece-manifest root
+  CID. The same bytes always produce the same CID, on any device, so
+  identity does not depend on who sent the content or where it sits.
+- **`verification.py` — certificates & trust scopes.** Ed25519 content
+  certificates bind a CID to a signer, an artifact, provenance parents,
+  and a trust scope: `global`, `ltn:<id>` (one Localized Trust
+  Network), or `local-only` (never leaves the node). Verification
+  checks the CID recomputes, the signature verifies against a trusted
+  signer *in that scope*, the certificate is unexpired/unrevoked, and
+  provenance parents verify. Any failure quarantines the content with
+  a reason code (`cid_mismatch`, `bad_signature`,
+  `untrusted_signer_ltn`, `scope_policy_denied`, …) and an audit
+  record. An advisory scanner flags prompt-injection markers; the real
+  boundary is structural — verified content is handed to agents only
+  as inert data.
+- **LTNs (Localized Trust Networks).** A school, lab, or research
+  group runs its own root identity and signer registry. Its authority
+  certificate is self-signed; trust comes from an operator explicitly
+  accepting it — never auto-join. Federation links between LTNs are
+  pending until explicitly accepted. Exporting content to another
+  scope requires a new certificate for that scope; nothing silently
+  re-certifies, and local-only content cannot leave at all.
+
+### Shared memory
+
+- **`memory_store.py`** — five categories (working, episodic,
+  semantic, procedural, research) plus collections and selective
+  mounting: a device mounts the slice of shared memory it needs, not
+  everything. Ingest is verification-gated, reads re-verify, and
+  education objects (teaching material, replication reports,
+  assessment designs, tutoring schemas) are first-class. Learner data
+  and raw session transcripts stay local or LTN-sealed by default;
+  they are never global discovery objects.
+
+### Moving bytes
+
+- **`services/ipfs-libp2p-node/` — Helia/js-libp2p bridge.** TCP,
+  Noise encryption, Yamux, Identify, Ping, GossipSub, LAN Kad-DHT,
+  Bitswap, optional mDNS/bootstrap. It deliberately avoids public-
+  network defaults; it talks to the Python node over a localhost,
+  bearer-token HTTP bridge, and raw blocks keep bridge CIDs identical
+  to Python CIDs.
+- **`dpce.py` — piece transfer.** Content moves in CID-addressed
+  pieces with Merkle verification; the receiver recomputes the root
+  CID after reconstruction. A corrupted or substituted piece fails
+  verification, not silently.
+- **`discovery_announce.py` — broadcast without MITM.** Nodes announce
+  themselves with Ed25519-signed records (signer, peer id, API URL,
+  multiaddrs, tier claim, expiry) over UDP LAN broadcast, mDNS, and
+  GossipSub. Clients pin the identity fingerprint on first connect; a
+  changed key is an alarm and a refusal, not a prompt to click
+  through. Optional TLS with the certificate fingerprint in the
+  signed announcement; signed requests carry timestamp/nonce/body-hash
+  anti-replay.
+
+### Encryption
+
+- **`sealed.py` — sealed envelopes.** AES-256-GCM payload under a
+  random data key, wrapped per recipient (X25519-HKDF) or under an LTN
+  content-encryption key. The signed envelope records plaintext CID,
+  ciphertext CID, and trust scope, so any peer can verify *that*
+  encryption was applied under a trusted policy without learning the
+  plaintext. Decryption re-checks the plaintext CID. LTN keys rotate
+  with signed rotation records; federation export is a rewrap plus a
+  destination-scope certificate.
+- **`auth.py` — tokens.** Multi-principal scoped tokens (operator,
+  node, service, LTN admin, read-only auditor), verified via
+  peppered HMAC, archived as AES-GCM seals under a Token Master Key
+  with rotation, revocable and expiring, rate-limited. Plaintext
+  tokens are shown once and never stored or logged. Android keeps
+  tokens and identity pins only in Keystore-encrypted storage,
+  fail-closed.
+
+### Placement (who runs what)
+
+- **`control_plane.py` — tasks, leases, HDEC.** Durable SQLite control
+  plane: idempotent task submission, DAG dependencies, leases with
+  fencing tokens (a stale worker cannot write over a newer one),
+  checkpoints, and the HDEC placement engine. Machines schedule by
+  default (**Automatic**, or **TaskPolicy** with a policy pack);
+  humans override with **Preferred**, **Pinned** (never silently
+  migrates — explicit Infeasible instead), or **Emergency**
+  (scope-gated, time-bounded, audited). Precedence:
+  `Emergency > Pinned > Preferred > TaskPolicy > Automatic`.
+- **`tiers.py` — Tier Trust Network.** T0 device-local, T1 admitted
+  institutional LTN, T2 federated mesh, T3 open capacity, with a
+  capability matrix over job classes **S** (sensitive), **R**
+  (research), **L** (learning), **B** (batch public). T3 never runs
+  Class S and never stores private learner data. The root program
+  ships empty — only operator-imported roots are trusted — and tier
+  claims require a signed endorsement verified against the root/LTN
+  key. Naming a trusted root grants nothing.
+- **`capacity.py` — Plane C stubs.** Interfaces only, so a future
+  capacity/rent market cannot be bolted onto scoring by accident.
+
+### Clients
+
+- **`client_verify.py`** — identity verification + pinning, strict
+  response schemas, CID/certificate checks before use, executable
+  payloads refused, inert-data envelope. `VerifiedSession` caches:
+  identity once per session, content once per CID, zero prompts in
+  normal use; interruptions only on genuine alarms.
+- **Android operator app** — profiles, Keystore-encrypted tokens,
+  LTN/IPFS/peers views, CSP with no remote code, in-browser CID
+  recomputation, escaped node strings.
+
+## The equations: how prioritization works
+
+Discovery is **research-first and money-blind**. Three scores, all
+provisional weights from the Research-First RVP Specification v1.0
+(uncalibrated — pilot calibration is future work, and the code says
+so in every score snapshot):
+
+**RVP-P — participation** (did substantive work reach the right people?)
+
+```
+RVP-P_raw = 0.30·M + 0.20·D + 0.15·R + 0.15·E + 0.10·C + 0.10·A
+RVP-P     = RVP-P_raw × (0.80 + 0.20·OA) × F
+```
+
+M = verified recipient-match relevance, D = verified delivery to
+eligible opted-in recipients, R = relevant reach (distinct qualified
+recipients), E = substantive engagement, C = collaboration / reuse /
+replication / extension, A = accessibility & packaging completeness.
+OA is an open-access factor; F is a bounded fairness factor
+[0.90, 1.10]. **Clicks, views, likes, and impressions add exactly
+0.0 to E.** Substantive evidence is multiplied by kind: replication
+×1.50, expert review ×1.25, verification ×1.20, substantive citation
+×0.80, substantive reply ×0.60; teaching contribution and mentorship
+count as substantive evidence too.
+
+**RVP-Q — quality** (is the work good, and how sure are we?)
+
+```
+Q_research = 0.25·rigor + 0.20·provenance + 0.20·reproducibility
+           + 0.15·independent validation + 0.10·uncertainty calibration
+           + 0.10·ethical stewardship
+Q_code     = 0.25·correctness + 0.20·security + 0.15·maintainability
+           + 0.15·reproducible build + 0.10·interface compliance
+           + 0.10·documentation + 0.05·dependency hygiene
+```
+
+Research and education artifacts are scored on Q_research alone — no
+code penalty for code-free work. Software blends 0.70 research /
+0.30 code; mixed work 0.60 / 0.40. Confidence shrinks toward a prior
+until evidence accumulates: `x_conf = n_eff / (n_eff + k)`, k = 5,
+where **n_eff discounts correlated evidence** — repeat actors and
+reciprocal-review pairs count with diminishing weight, so a citation
+ring cannot manufacture confidence. Newcomers start at a provisional
+0.50 prior rather than zero.
+
+**FIT — match** (is this artifact right for this recipient?)
+
+```
+FIT = 0.30·topic + 0.25·method + 0.15·domain + 0.15·opt-in
+    + 0.10·evidence (RVP-Q) + 0.05·language
+```
+
+**Ordering.** Discovery sorts by access tier first (pro-bono open
+research ahead of other open work), then discovery score. Scope gates
+visibility before any of this: LTN artifacts are visible only inside
+their LTN or across accepted federation links, local-only never
+leaves the node, and the public feed is global-only. Reason codes
+surface *why* something ranked — `teaching_artifact`,
+`teacher_authored`, `strong_replication`, `open_methodology` — and
+there is no `paid_promotion` code, because there is no way to buy
+one: **payments, rent, donations, compute-spend, and energy credits
+never enter RVP-P, RVP-Q, FIT, or Tier-1 discovery (Wall A)**, and
+public views redact private identities and prompt/model inventory
+(Wall B). Integrity flags (self-review, reciprocal pairs, reviewer
+concentration, coordinated bursts, citation farms) go to human
+review only — never automated punishment.
+
 ## Repository map
 
 - `services/rvp-worker-python/` — control plane, verification, memory,
