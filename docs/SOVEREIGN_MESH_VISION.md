@@ -133,7 +133,10 @@ you use your sovereign node to shape the future?
    RAM pooling; it is dataset/model sharding across devices, but the
    experience must be *like* shared RAM. Phoenix's ambition: a
    ~1 terabyte AI, built to rival frontier-class models, running
-   across hundreds of thousands of devices. (Ambition recorded as
+   across hundreds or thousands of devices. (A hundred thousand
+   devices would be a petabyte-scale system; Phoenix notes we do
+   not have a petabyte of data to give it — that is roughly two
+   years off in web-scale information.) (Ambition recorded as
    Phoenix's; no capability claim is made by this repo.)
 3. **Hashed embeddings are very important** and must be solved.
    Phoenix suggests a shared encryption key may be part of the
