@@ -285,6 +285,10 @@ public views redact private identities and prompt/model inventory
 concentration, coordinated bursts, citation farms) go to human
 review only — never automated punishment.
 
+The original vision — the Sovereign Mesh, the Sleep/Dream Cycle,
+`.pmem`, and Phoenix's design decisions — is recorded in
+[docs/SOVEREIGN_MESH_VISION.md](docs/SOVEREIGN_MESH_VISION.md).
+
 ## Repository map
 
 - `services/rvp-worker-python/` — control plane, verification, memory,
@@ -469,3 +473,10 @@ or signed-request auth, so no reusable token crosses the wire in cleartext.
   stale workers are rejected and audited.
 - **Provisional parameters (ADR-008/017):** spec equations implemented
   exactly; weights remain uncalibrated pending pilot (OQ-009).
+
+## License
+
+Licensed under the GNU Affero General Public License v3.0 only
+(AGPL-3.0-only). See [LICENSE](LICENSE). Anyone who runs a modified
+version as a network service must publish their changes — the mesh
+stays open.
