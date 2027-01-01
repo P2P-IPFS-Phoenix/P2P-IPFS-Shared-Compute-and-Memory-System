@@ -1,0 +1,117 @@
+# Research-First RVP v1.0 Provisional Configuration
+# WARNING: ALL numeric weights, bounds, and priors in this file are PROVISIONAL
+# pending empirical pilot calibration (see docs/ADR_REGISTER.md ADR-008 and OQ-009).
+
+schema_version: "1.0.0"
+rubric_version: "rvp-rubric-1.0-provisional"
+calibration_status: "provisional"
+
+# Hard Isolation Rules (non-negotiable, NOT provisional)
+isolation:
+  exclude_economic_fields: true       # Lightning, donations, subscriptions, sponsors
+  exclude_compute_power: true         # GPU/CPU spend, node count
+  exclude_root_kit_telemetry: true    # Operational host/network telemetry
+  passive_metrics_zero_weight: true   # clicks, views, likes, impressions -> 0.0 E
+  redact_private_recipients: true     # Stripped in public projections
+  redact_llm_prompt_inventory: true   # Stripped in public projections
+
+# RVP-P — SPEC v1.0 s.3 equations (v0.3 aligned; v0.2 C/E/R/P/I drift removed)
+rvp_p:
+  equations:
+    raw: "RVP-P_raw = 0.30M + 0.20D + 0.15R + 0.15E + 0.10C + 0.10A"
+    final: "RVP-P = min(100, RVP-P_raw * (0.80 + 0.20*OA) * F)"
+  weights:
+    w_M: 0.30   # verified recipient-match relevance
+    w_D: 0.20   # verified delivery to eligible opted-in recipients
+    w_R: 0.15   # relevant reach across distinct qualified recipients
+    w_E: 0.15   # substantive engagement (clicks/views/likes/impressions = 0)
+    w_C: 0.10   # collaboration / reuse / replication / extension
+    w_A: 0.10   # accessibility & packaging completeness
+  oa_factor:
+    min: 0.0
+    max: 1.0
+    default_open_access: 1.0
+    default_restricted: 0.50
+    note: "PROVISIONAL open-access factor OA in [0, 1]."
+  fairness_factor_F:
+    min: 0.90
+    max: 1.10
+    default: 1.00
+    note: "PROVISIONAL bounded fairness multiplier F in [0.90, 1.10]."
+
+# RVP-Q (Quality Score) — provisional weights & Bayesian shrinkage
+rvp_q:
+  equations:
+    x_conf: "x_conf = n_eff / (n_eff + k)"
+    shrunk: "RVP-Q = x_conf * Q_raw + (1 - x_conf) * prior_mean"
+    mixed: "Q_raw_mixed = alpha_research * Q_research + alpha_code * Q_code"
+  shrinkage:
+    k_prior_strength: 5.0
+    prior_mean: 0.50
+    newcomer_provisional_label: true
+    note: "PROVISIONAL k=5; when n_eff=0, x_conf=0.0 so RVP-Q defaults to prior 0.50 (provisional)."
+  artifact_composition:
+    research:
+      q_code_applicable: false
+      alpha_research: 1.0
+      alpha_code: 0.0
+      note: "Zero code penalty for code-free research."
+    software:
+      q_code_applicable: true
+      alpha_research: 0.70
+      alpha_code: 0.30
+    mixed:
+      q_code_applicable: true
+      alpha_research: 0.60
+      alpha_code: 0.40
+      note: "PROVISIONAL blend for mixed research + software artifacts."
+  # SPEC s.4: Q_research = 0.25MR+0.20EP+0.20RP+0.15IV+0.10UC+0.10ES
+  q_research_weights:
+    methodological_rigor: 0.25
+    evidence_provenance: 0.20
+    reproducibility: 0.20
+    independent_validation: 0.15
+    uncertainty_calibration: 0.10
+    ethical_stewardship: 0.10
+  # SPEC s.4: Q_code = 0.25FC+0.20SEC+0.15MA+0.15RB+0.10IC+0.10DOC+0.05DS
+  q_code_weights:
+    functional_correctness: 0.25
+    security: 0.20
+    maintainability: 0.15
+    reproducible_build: 0.15
+    interface_compliance: 0.10
+    documentation: 0.10
+    dependency_hygiene: 0.05
+
+# Evidence Event Policy (passive vanity events explicitly 0.0)
+evidence_events:
+  substantive_multipliers:
+    replication: 1.50
+    expert_review: 1.25
+    verification: 1.20
+    substantive_citation: 0.80
+    substantive_reply: 0.60
+  zero_weight_passive_kinds:
+    - click
+    - view
+    - like
+    - impression
+
+# FIT(a, r) & Tier 1 -> Tier 2 -> Tier 3 Discovery Routing — provisional
+discovery:
+  # SPEC s.5: FIT = 0.30TS+0.25ME+0.15AD+0.15IP+0.10EV+0.05LA
+  fit_weights:
+    TS: 0.30
+    ME: 0.25
+    AD: 0.15
+    IP: 0.15
+    EV: 0.10
+    LA: 0.05
+  # SPEC s.5 within-tier: DISCOVERY = 0.45FIT + 0.25Q_conf + 0.20P_conf + 0.10NOV
+  # Tier priority is lexicographic (Tier 1 wave, then 2, then 3), not a bonus.
+  discovery_weights:
+    fit: 0.45
+    q_conf: 0.25
+    p_conf: 0.20
+    novelty: 0.10
+  default_max_items_per_wave: 5

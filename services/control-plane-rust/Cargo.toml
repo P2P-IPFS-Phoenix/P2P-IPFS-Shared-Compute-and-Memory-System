@@ -1,0 +1,9 @@
+[package]
+name = "pap-control-plane"
+version = "0.1.0"
+edition = "2021"
+description = "PAP v1.0 Rust control plane skeleton: HDEC 5-tier precedence, pinned placement, leases/fencing tokens, Level 1 checkpoints, SQLite-ready storage trait."
+
+# Zero external crate bloat for v0.1 offline compilation.
+# Slice 1 adds: tonic/prost (gRPC + Protobuf), rusqlite (SQLite-first), optional sqlx (PostgreSQL).
+[dependencies]

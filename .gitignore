@@ -1,0 +1,13 @@
+node_modules/
+__pycache__/
+*.pyc
+.venv/
+*.db
+*.db-wal
+*.db-shm
+data/
+*.key
+peer-identity.seed
+.gradle/
+build/
+local.properties

@@ -1,0 +1,142 @@
+syntax = "proto3";
+
+package rvp.discovery.v1;
+
+enum ArtifactType {
+  ARTIFACT_TYPE_UNSPECIFIED = 0;
+  ARTIFACT_TYPE_RESEARCH = 1;      // Code-free research: zero code penalty
+  ARTIFACT_TYPE_SOFTWARE = 2;      // Code-bearing software: invokes Q_code
+  ARTIFACT_TYPE_MIXED = 3;         // Research + code: combines Q_research and Q_code
+}
+
+enum AccessTier {
+  ACCESS_TIER_UNSPECIFIED = 0;
+  ACCESS_TIER_1_PRO_BONO_OPEN = 1; // Highest priority open pro bono / public good
+  ACCESS_TIER_2_OTHER_OPEN = 2;    // Other open-access artifacts
+  ACCESS_TIER_3_RESTRICTED = 3;    // Authorized restricted / private artifacts
+}
+
+enum EvidenceEventKind {
+  EVIDENCE_EVENT_KIND_UNSPECIFIED = 0;
+  EVIDENCE_EVENT_KIND_REPLICATION = 1;
+  EVIDENCE_EVENT_KIND_EXPERT_REVIEW = 2;
+  EVIDENCE_EVENT_KIND_VERIFICATION = 3;
+  EVIDENCE_EVENT_KIND_SUBSTANTIVE_CITATION = 4;
+  EVIDENCE_EVENT_KIND_SUBSTANTIVE_REPLY = 5;
+  // Passive vanity metrics (explicitly zero-weight in RVP scoring):
+  EVIDENCE_EVENT_KIND_CLICK = 100;
+  EVIDENCE_EVENT_KIND_VIEW = 101;
+  EVIDENCE_EVENT_KIND_LIKE = 102;
+  EVIDENCE_EVENT_KIND_IMPRESSION = 103;
+}
+
+message ContributionShare {
+  string contributor_id = 1;
+  string role = 2;                 // e.g. "author", "replicator", "reviewer"
+  double share = 3;                // Shares across an artifact MUST sum to 1.0
+}
+
+message ProvenanceEdge {
+  string parent_artifact_id = 1;
+  string relation = 2;             // "derived_from", "replicates", "reviews", "cites"
+}
+
+// Note: Intentionally omits any Lightning/payment/donation/Root-Kit fields (Hard Wall A).
+message ArtifactManifest {
+  string artifact_id = 1;
+  string version = 2;
+  ArtifactType artifact_type = 3;
+  AccessTier access_tier = 4;
+  string title = 5;
+  string abstract_text = 6;
+  repeated string topics = 7;
+  repeated string methods = 8;
+  string domain = 9;
+  string language = 10;
+  string content_ref = 11;         // CID or encrypted object ref
+  bool is_encrypted = 12;
+  bool is_open_access = 13;
+  double open_access_factor = 14;  // OA in [0, 1] (provisional)
+  repeated ContributionShare contributions = 15;
+  repeated ProvenanceEdge provenance = 16;
+  string submitter_id = 17;
+  bool is_newcomer_submission = 18;
+  int64 created_at_unix_ms = 19;
+}
+
+// Private opt-in recipient profile. NEVER exposed in public API responses (Hard Wall B).
+message RecipientProfile {
+  string recipient_id = 1;
+  bool opted_in = 2;
+  repeated string interested_topics = 3;
+  repeated string preferred_methods = 4;
+  repeated string domains = 5;
+  repeated string languages = 6;
+  repeated string muted_topics = 7;
+  uint32 max_items_per_wave = 8;
+  bool allow_restricted_tier3 = 9;
+  repeated string authorized_artifact_ids = 10;
+}
+
+// Signed evidence event. Production requires real Ed25519 asymmetric verification.
+message EvidenceEvent {
+  string event_id = 1;
+  string artifact_id = 2;
+  string actor_id = 3;
+  EvidenceEventKind kind = 4;
+  double quality_score = 5;        // Normalized [0, 1] for substantive reviews/replications
+  double weight = 6;               // Independent event weight
+  string summary = 7;
+  string rubric_version = 8;
+  string signature_algorithm = 9;  // e.g. "prototype-hmac-sha256" or "ed25519"
+  string signature_hex = 10;
+  int64 timestamp_unix_ms = 11;
+}
+
+// Component breakdown for FIT(a, r): TS/ME/AD/IP/EV/LA.
+message FitBreakdown {
+  double ts_topic_similarity = 1;
+  double me_method_match = 2;
+  double ad_audience_domain = 3;
+  double ip_interest_priority = 4;
+  double ev_evidence_readiness = 5;
+  double la_language_match = 6;
+  double total_fit = 7;
+}
+
+// Public-safe discovery decision (must not leak private recipient identity).
+message DiscoveryDecision {
+  string artifact_id = 1;
+  string recipient_hash = 2;       // Salted/opaque token for internal audit; redacted publicly
+  AccessTier tier = 3;
+  double fit_score = 4;
+  double discovery_score = 5;
+  bool delivered = 6;
+  bool cold_start_novelty_boost = 7;
+  repeated string reason_codes = 8;
+}
+
+// Strictly redacted public score projection (Hard Wall B).
+// Omits private recipient identities AND any LLM/model/agent/prompt inventory.
+message RedactedPublicScoreView {
+  string artifact_id = 1;
+  string artifact_version = 2;
+  string rubric_version = 3;
+  string config_status = 4;        // Always "provisional" until pilot calibration completes
+  ArtifactType artifact_type = 5;
+  AccessTier access_tier = 6;
+  double rvp_p_raw = 7;
+  double rvp_p = 8;
+  double oa_factor = 9;
+  double fairness_factor = 10;
+  double q_research = 11;
+  bool q_code_applicable = 12;
+  double q_code = 13;
+  double rvp_q_raw = 14;
+  double n_eff = 15;
+  double x_conf = 16;
+  double rvp_q = 17;
+  bool is_provisional_newcomer = 18;
+  repeated string explanation_codes = 19;
+  bool payment_or_compute_influenced = 20; // Always false
+}

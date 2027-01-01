@@ -1,0 +1,29 @@
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <!-- Interconnected P2P mesh triad representing IPFS + RVP + PAP -->
+    <path
+        android:pathData="M54,24 L80,68 L28,68 Z"
+        android:strokeColor="#38BDF8"
+        android:strokeWidth="4.5"
+        android:strokeLineJoin="round" />
+    <path
+        android:pathData="M54,24 L54,54 L80,68 M54,54 L28,68"
+        android:strokeColor="#34D399"
+        android:strokeWidth="3.5"
+        android:strokeLineCap="round" />
+    <path
+        android:pathData="M54,18 a6,6 0 1,0 0,12 a6,6 0 1,0 0,-12"
+        android:fillColor="#38BDF8" />
+    <path
+        android:pathData="M80,62 a6,6 0 1,0 0,12 a6,6 0 1,0 0,-12"
+        android:fillColor="#38BDF8" />
+    <path
+        android:pathData="M28,62 a6,6 0 1,0 0,12 a6,6 0 1,0 0,-12"
+        android:fillColor="#38BDF8" />
+    <path
+        android:pathData="M54,48 a6,6 0 1,0 0,12 a6,6 0 1,0 0,-12"
+        android:fillColor="#34D399" />
+</vector>

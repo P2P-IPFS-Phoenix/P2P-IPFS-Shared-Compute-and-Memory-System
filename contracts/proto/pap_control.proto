@@ -1,0 +1,152 @@
+syntax = "proto3";
+
+package pap.control.v1;
+
+// HDEC 5-tier precedence:
+// EMERGENCY (5) > PINNED (4) > PREFERRED (3) > TASK_POLICY (2) > AUTOMATIC (1)
+enum HdecMode {
+  HDEC_MODE_UNSPECIFIED = 0;
+  HDEC_MODE_AUTOMATIC = 1;
+  HDEC_MODE_TASK_POLICY = 2;
+  HDEC_MODE_PREFERRED = 3;
+  HDEC_MODE_PINNED = 4;
+  HDEC_MODE_EMERGENCY = 5;
+}
+
+enum TaskState {
+  TASK_STATE_UNSPECIFIED = 0;
+  TASK_STATE_PENDING = 1;
+  TASK_STATE_SCHEDULED = 2;
+  TASK_STATE_RUNNING = 3;
+  TASK_STATE_PAUSED = 4;
+  TASK_STATE_INFEASIBLE = 5;
+  TASK_STATE_COMPLETED = 6;
+  TASK_STATE_FAILED = 7;
+  TASK_STATE_CANCELLED = 8;
+}
+
+// Budgets are enforced deterministically outside LLM prompts (PAP-B04).
+message BudgetLimit {
+  uint64 max_wall_time_ms = 1;
+  uint64 max_memory_mb = 2;
+  uint64 max_steps = 3;
+  uint64 max_output_bytes = 4;
+}
+
+message HdecDirective {
+  HdecMode mode = 1;
+  string target_node_id = 2;       // Required for PINNED; preferred hint for PREFERRED
+  repeated string allowed_tags = 3;
+  string reason = 4;
+  string approved_by = 5;          // Human operator ID for EMERGENCY / PINNED overrides
+  int64 issued_at_unix_ms = 6;
+}
+
+// Minimum Task Contract from PAP v1.0 addendum.
+message TaskContract {
+  string task_id = 1;
+  string correlation_id = 2;
+  string task_type = 3;            // e.g. "rvp_score", "research_eval", "inference"
+  uint32 schema_version = 4;
+  string input_ref = 5;            // Encrypted CID or local object reference (never implies authZ)
+  bool input_is_encrypted = 6;
+  repeated string required_capabilities = 7;
+  repeated string depends_on_task_ids = 8;
+  HdecDirective hdec = 9;
+  BudgetLimit budget = 10;
+  uint32 max_retries = 11;
+  string checkpoint_id = 12;       // Optional Level 1 checkpoint to resume from
+  TaskState state = 13;
+  int64 created_at_unix_ms = 14;
+}
+
+// Agent Capability Contract registered into the Rust resource registry (PAP-B06).
+message AgentCapabilityContract {
+  string agent_id = 1;
+  string node_id = 2;
+  string runtime_kind = 3;         // "rust", "python", "cpp_isolated"
+  repeated string capabilities = 4;
+  repeated string tags = 5;
+  uint64 available_memory_mb = 6;
+  uint32 available_cpu_cores = 7;
+  bool healthy = 8;
+  int64 last_heartbeat_unix_ms = 9;
+}
+
+// Monotonic fencing token prevents stale workers from overwriting newer checkpoints.
+message FencingToken {
+  uint64 value = 1;
+}
+
+message Lease {
+  string lease_id = 1;
+  string task_id = 2;
+  string agent_id = 3;
+  string node_id = 4;
+  FencingToken fencing_token = 5;
+  int64 acquired_at_unix_ms = 6;
+  int64 expires_at_unix_ms = 7;
+}
+
+message HeartbeatRequest {
+  Lease lease = 1;
+  uint64 progress_step = 2;
+  string status_note = 3;
+}
+
+message HeartbeatResponse {
+  bool accepted = 1;
+  bool lease_revoked = 2;
+  int64 new_expires_at_unix_ms = 3;
+  string reason = 4;
+}
+
+// Level 1 portable workflow checkpoint (runtime-independent serializable state).
+message WorkflowCheckpoint {
+  string checkpoint_id = 1;
+  string task_id = 2;
+  FencingToken fencing_token = 3;
+  uint64 step_index = 4;
+  string step_name = 5;
+  bytes payload_json = 6;
+  string payload_sha256 = 7;
+  int64 saved_at_unix_ms = 8;
+}
+
+message CommitCheckpointRequest {
+  WorkflowCheckpoint checkpoint = 1;
+}
+
+message CommitCheckpointResponse {
+  bool accepted = 1;
+  string reason = 2;
+  uint64 current_fencing_token = 3;
+}
+
+message RegisterAgentRequest {
+  AgentCapabilityContract agent = 1;
+}
+
+message RegisterAgentResponse {
+  bool accepted = 1;
+  string reason = 2;
+}
+
+message SubmitTaskRequest {
+  TaskContract task = 1;
+}
+
+message SubmitTaskResponse {
+  bool accepted = 1;
+  TaskState resulting_state = 2;
+  string assigned_node_id = 3;
+  Lease lease = 4;
+  string reason = 5;
+}
+
+service ControlPlaneService {
+  rpc RegisterAgent(RegisterAgentRequest) returns (RegisterAgentResponse);
+  rpc SubmitTask(SubmitTaskRequest) returns (SubmitTaskResponse);
+  rpc Heartbeat(HeartbeatRequest) returns (HeartbeatResponse);
+  rpc CommitCheckpoint(CommitCheckpointRequest) returns (CommitCheckpointResponse);
+}

@@ -1,0 +1,810 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self' file:; script-src 'unsafe-inline'; style-src 'unsafe-inline'; connect-src http: https:; img-src data:; object-src 'none'; base-uri 'none'; form-action 'none'" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>P2P-IPFS RVP/PAP Operator (v0.6)</title>
+  <style>
+    :root {
+      --bg: #0b1220;
+      --surface: #111b2e;
+      --surface-2: #17233b;
+      --border: #253452;
+      --text: #f1f5f9;
+      --muted: #94a3b8;
+      --cyan: #38bdf8;
+      --emerald: #34d399;
+      --amber: #fbbf24;
+      --rose: #fb7185;
+      --purple: #c084fc;
+    }
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+    html, body {
+      margin: 0;
+      padding: 0;
+      background: var(--bg);
+      color: var(--text);
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      font-size: 14px;
+      line-height: 1.45;
+    }
+    header {
+      position: sticky;
+      top: 0;
+      z-index: 20;
+      background: rgba(11, 18, 32, 0.94);
+      backdrop-filter: blur(8px);
+      border-bottom: 1px solid var(--border);
+      padding: 12px 14px;
+    }
+    .title-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+    h1 {
+      margin: 0;
+      font-size: 16px;
+      font-weight: 700;
+      letter-spacing: -0.01em;
+    }
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      padding: 2px 8px;
+      border-radius: 999px;
+      font-size: 11px;
+      font-weight: 600;
+      border: 1px solid transparent;
+      white-space: nowrap;
+    }
+    .badge-demo { background: rgba(251, 191, 36, 0.14); color: var(--amber); border-color: rgba(251, 191, 36, 0.35); }
+    .badge-live { background: rgba(52, 211, 153, 0.14); color: var(--emerald); border-color: rgba(52, 211, 153, 0.35); }
+    .badge-tier1 { background: rgba(52, 211, 153, 0.14); color: var(--emerald); border-color: rgba(52, 211, 153, 0.35); }
+    .badge-tier2 { background: rgba(56, 189, 248, 0.14); color: var(--cyan); border-color: rgba(56, 189, 248, 0.35); }
+    .badge-tier3 { background: rgba(192, 132, 252, 0.14); color: var(--purple); border-color: rgba(192, 132, 252, 0.35); }
+    .badge-warn { background: rgba(251, 113, 133, 0.14); color: var(--rose); border-color: rgba(251, 113, 133, 0.35); }
+    .badge-prov { background: rgba(148, 163, 184, 0.12); color: #cbd5e1; border-color: rgba(148, 163, 184, 0.28); }
+    .isolation-banner {
+      margin: 10px 14px 0;
+      padding: 10px 12px;
+      border-radius: 10px;
+      background: rgba(56, 189, 248, 0.08);
+      border: 1px solid rgba(56, 189, 248, 0.25);
+      color: #cbd5e1;
+      font-size: 12px;
+    }
+    .conn-bar {
+      margin: 10px 14px 0;
+      display: flex;
+      gap: 6px;
+      align-items: center;
+    }
+    .conn-bar input {
+      flex: 1;
+      min-width: 0;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      color: var(--text);
+      border-radius: 8px;
+      padding: 8px 10px;
+      font-size: 13px;
+      font-family: ui-monospace, monospace;
+    }
+    button {
+      background: var(--surface-2);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 8px 12px;
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    button.primary {
+      background: var(--cyan);
+      color: #061322;
+      border-color: var(--cyan);
+    }
+    button:active { opacity: 0.82; transform: scale(0.99); }
+    .tabs {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 4px;
+      margin: 12px 14px 0;
+      background: var(--surface);
+      padding: 4px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+    }
+    .tab-btn {
+      border: none;
+      background: transparent;
+      color: var(--muted);
+      padding: 8px 4px;
+      border-radius: 7px;
+      font-size: 12px;
+      font-weight: 600;
+    }
+    .tab-btn.active {
+      background: var(--surface-2);
+      color: var(--cyan);
+    }
+    main {
+      padding: 12px 14px 28px;
+    }
+    .status-line {
+      margin: 8px 14px 0;
+      font-size: 12px;
+      color: var(--muted);
+      min-height: 16px;
+    }
+    .status-line.err { color: var(--rose); }
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 12px;
+      margin-bottom: 10px;
+    }
+    .card-header {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 6px;
+    }
+    .card-title {
+      font-weight: 700;
+      font-size: 14px;
+      word-break: break-word;
+    }
+    .meta-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin: 6px 0;
+    }
+    .metrics {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 6px;
+      margin: 8px 0;
+    }
+    .metric-box {
+      background: var(--surface-2);
+      border-radius: 8px;
+      padding: 7px 8px;
+      border: 1px solid rgba(37, 52, 82, 0.7);
+    }
+    .metric-label { font-size: 10px; color: var(--muted); text-transform: uppercase; letter-spacing: 0.04em; }
+    .metric-val { font-size: 14px; font-weight: 700; font-family: ui-monospace, monospace; }
+    .chips { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 6px; }
+    .chip {
+      font-family: ui-monospace, monospace;
+      font-size: 11px;
+      background: var(--surface-2);
+      color: #cbd5e1;
+      border: 1px solid var(--border);
+      padding: 2px 6px;
+      border-radius: 6px;
+    }
+    .override-grid {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 5px;
+      margin-top: 8px;
+    }
+    .override-grid button {
+      padding: 6px 8px;
+      font-size: 11px;
+    }
+    .override-grid button.selected {
+      background: rgba(56, 189, 248, 0.2);
+      border-color: var(--cyan);
+      color: var(--cyan);
+    }
+    .muted { color: var(--muted); font-size: 12px; }
+    .mono { font-family: ui-monospace, monospace; font-size: 12px; }
+    .hidden { display: none; }
+    .precedence {
+      font-size: 11px;
+      color: var(--muted);
+      margin-bottom: 10px;
+      padding: 6px 10px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+    }
+    .audit-item {
+      border-bottom: 1px solid var(--border);
+      padding: 8px 0;
+      font-size: 12px;
+    }
+    .audit-item:last-child { border-bottom: none; }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="title-row">
+      <h1>RVP/PAP Operator <span class="muted">v0.6</span></h1>
+      <span id="modeBadge" class="badge badge-demo">OFFLINE DEMO</span>
+    </div>
+  </header>
+
+  <div class="isolation-banner">
+    <strong>Hard Wall B &amp; Isolation:</strong> RVP scores &amp; Tier 1 pro bono routing have
+    <strong>zero payment, donation, compute, or Root Kit telemetry influence</strong>.
+    All weights (<span class="mono">k=5</span>, <span class="mono">F &isin; [0.90, 1.10]</span>) are
+    <strong>provisional</strong> pending pilot calibration.
+  </div>
+
+  <div class="conn-bar">
+    <input id="nodeUrlInput" type="url" placeholder="http://192.168.1.x:8080" aria-label="Node REST API Base URL" />
+    <input id="profileInput" type="text" placeholder="Profile name (e.g. college-ltn)" aria-label="Profile Name" />
+    <input id="apiTokenInput" type="password" placeholder="API token (RVP_API_TOKEN)" aria-label="Node API Token" autocomplete="off" />
+    <button class="primary" onclick="connectLive()">Connect</button>
+    <button onclick="switchToDemo()">Demo</button>
+  </div>
+  <div id="statusLine" class="status-line"></div>
+
+  <nav class="tabs" role="tablist">
+    <button class="tab-btn active" data-tab="discovery" onclick="selectTab('discovery')">Discovery</button>
+    <button class="tab-btn" data-tab="tasks" onclick="selectTab('tasks')">DAG / HDEC</button>
+    <button class="tab-btn" data-tab="nodes" onclick="selectTab('nodes')">Nodes</button>
+    <button class="tab-btn" data-tab="audit" onclick="selectTab('audit')">Audit</button>
+    <button class="tab-btn" data-tab="ipfs" onclick="selectTab('ipfs')">IPFS / Peers</button>
+    <button class="tab-btn" data-tab="ltn" onclick="selectTab('ltn')">Trust / LTNs</button>
+  </nav>
+
+  <main>
+    <section id="tab-discovery"></section>
+    <section id="tab-tasks" class="hidden"></section>
+    <section id="tab-nodes" class="hidden"></section>
+    <section id="tab-audit" class="hidden"></section>
+    <section id="tab-ipfs" class="hidden"></section>
+    <section id="tab-ltn" class="hidden"></section>
+  </main>
+
+  <script>
+    const HDEC_ORDER = ["EMERGENCY", "PINNED", "PREFERRED", "TASK_POLICY", "AUTOMATIC"];
+
+    const DEMO_DISCOVERY = [
+      {
+        artifact_id: "demo-research-001",
+        artifact_version: "1.0",
+        rubric_version: "rvp-v1.0-provisional",
+        config_status: "provisional",
+        artifact_type: "research",
+        access_tier: 1,
+        rvp_p: 0.912,
+        rvp_q: 0.784,
+        n_eff: 6.40,
+        x_conf: 0.561,
+        q_code_applicable: false,
+        is_provisional_newcomer: true,
+        discovery_score: 0.892,
+        reason_codes: ["tier1_pro_bono_priority", "zero_code_penalty", "cold_start_novelty_boost"],
+        payment_or_compute_influenced: false
+      },
+      {
+        artifact_id: "demo-mixed-002",
+        artifact_version: "1.1",
+        rubric_version: "rvp-v1.0-provisional",
+        config_status: "provisional",
+        artifact_type: "mixed",
+        access_tier: 2,
+        rvp_p: 0.845,
+        rvp_q: 0.812,
+        n_eff: 11.20,
+        x_conf: 0.691,
+        q_code_applicable: true,
+        is_provisional_newcomer: false,
+        discovery_score: 0.801,
+        reason_codes: ["tier2_open_review", "code_reproducibility_verified", "redacted_public_view"],
+        payment_or_compute_influenced: false
+      },
+      {
+        artifact_id: "demo-software-003",
+        artifact_version: "0.9",
+        rubric_version: "rvp-v1.0-provisional",
+        config_status: "provisional",
+        artifact_type: "software",
+        access_tier: 3,
+        rvp_p: 0.703,
+        rvp_q: 0.648,
+        n_eff: 3.10,
+        x_conf: 0.383,
+        q_code_applicable: true,
+        is_provisional_newcomer: true,
+        discovery_score: 0.619,
+        reason_codes: ["tier3_restricted_auth_ok", "provisional_low_n_eff"],
+        payment_or_compute_influenced: false
+      }
+    ];
+
+    const DEMO_TASKS = [
+      {
+        task_id: "task-rvp-score-101",
+        task_type: "rvp_scoring",
+        memory_category: "research",
+        state: "COMPLETED",
+        hdec_mode: "AUTOMATIC",
+        target_node_id: "node-local-01",
+        current_fencing_token: 4,
+        checkpoint_id: "chk-101-step3",
+        depends_on_task_ids: [],
+        infeasible_reason: null
+      },
+      {
+        task_id: "task-dag-verify-102",
+        task_type: "replication_check",
+        memory_category: "episodic",
+        state: "RUNNING",
+        hdec_mode: "PINNED",
+        target_node_id: "node-local-01",
+        current_fencing_token: 7,
+        checkpoint_id: "chk-102-step2",
+        depends_on_task_ids: ["task-rvp-score-101"],
+        infeasible_reason: null
+      },
+      {
+        task_id: "task-cpp-infer-103",
+        task_type: "inference_stub",
+        memory_category: "working",
+        state: "SCHEDULED",
+        hdec_mode: "PREFERRED",
+        target_node_id: "node-cpp-02",
+        current_fencing_token: 2,
+        checkpoint_id: null,
+        depends_on_task_ids: ["task-dag-verify-102"],
+        infeasible_reason: null
+      }
+    ];
+
+    const DEMO_NODES = [
+      {
+        node_id: "node-local-01",
+        agent_id: "agent-py-01",
+        runtime_kind: "python-rvp-worker",
+        capabilities: ["rvp_scoring", "dpce_peer", "research"],
+        tags: ["local", "pro_bono"],
+        available_memory_mb: 4096,
+        available_cpu_cores: 4,
+        healthy: true
+      },
+      {
+        node_id: "node-cpp-02",
+        agent_id: "agent-cpp-02",
+        runtime_kind: "cpp17_stub_ready_for_llama_cpp",
+        capabilities: ["compute", "inference_stub"],
+        tags: ["compute", "local"],
+        available_memory_mb: 8192,
+        available_cpu_cores: 8,
+        healthy: true
+      }
+    ];
+
+    const DEMO_AUDIT = [
+      { action: "hdec_override_init", entity: "task-dag-verify-102", detail: "PINNED to node-local-01 (fencing=7)" },
+      { action: "score_snapshot_signed", entity: "demo-research-001", detail: "rvp-v1.0-provisional (redaction_enforced=true)" },
+      { action: "checkpoint_l1_saved", entity: "task-rvp-score-101", detail: "chk-101-step3 verified" }
+    ];
+
+    let state = {
+      live: false,
+      baseUrl: "http://127.0.0.1:8080",
+      activeTab: "discovery",
+      discovery: [...DEMO_DISCOVERY],
+      tasks: JSON.parse(JSON.stringify(DEMO_TASKS)),
+      nodes: [...DEMO_NODES],
+      audit: [...DEMO_AUDIT],
+      ipfs: null,
+      scopes: null,
+      whoami: null,
+      apiToken: ""
+    };
+
+    function notify(msg) {
+      if (window.AndroidOperator && window.AndroidOperator.showToast) {
+        window.AndroidOperator.showToast(msg);
+      }
+    }
+
+    function setStatus(msg, isErr = false) {
+      const el = document.getElementById("statusLine");
+      el.textContent = msg;
+      el.className = "status-line" + (isErr ? " err" : "");
+    }
+
+    function updateModeBadge() {
+      const b = document.getElementById("modeBadge");
+      if (state.live) {
+        b.textContent = "LIVE NODE";
+        b.className = "badge badge-live";
+      } else {
+        b.textContent = "OFFLINE DEMO";
+        b.className = "badge badge-demo";
+      }
+    }
+
+    function esc(s) {
+      return String(s ?? "").replace(/[&<>"']/g, c => ({
+        "&": "&amp;", "<": "&lt;", ">": "&gt;", "\"": "&quot;", "'": "&#39;"
+      }[c]));
+    }
+
+    function tierBadge(tier) {
+      if (tier === 1) return `<span class="badge badge-tier1">Tier 1 Pro Bono</span>`;
+      if (tier === 2) return `<span class="badge badge-tier2">Tier 2 Open</span>`;
+      return `<span class="badge badge-tier3">Tier 3 Restricted</span>`;
+    }
+
+    function renderDiscovery() {
+      const container = document.getElementById("tab-discovery");
+      if (!state.discovery.length) {
+        container.innerHTML = `<div class="card muted">No artifacts in discovery queue.</div>`;
+        return;
+      }
+      container.innerHTML = state.discovery.map(item => `
+        <article class="card">
+          <div class="card-header">
+            <div class="card-title">${esc(item.artifact_id)} <span class="muted">v${esc(item.artifact_version || "1.0")}</span></div>
+            ${tierBadge(item.access_tier)}
+          </div>
+          <div class="meta-row">
+            <span class="badge badge-prov">x_conf=${Number(item.x_conf ?? 0).toFixed(3)} (${esc(item.config_status || "provisional")})</span>
+            ${item.is_provisional_newcomer ? `<span class="badge badge-demo">Provisional Newcomer</span>` : ""}
+            <span class="chip">${esc(item.artifact_type || "research")}</span>
+          </div>
+          <div class="metrics">
+            <div class="metric-box">
+              <div class="metric-label">RVP-P</div>
+              <div class="metric-val">${Number(item.rvp_p ?? 0).toFixed(3)}</div>
+            </div>
+            <div class="metric-box">
+              <div class="metric-label">RVP-Q</div>
+              <div class="metric-val">${Number(item.rvp_q ?? 0).toFixed(3)}</div>
+            </div>
+            <div class="metric-box">
+              <div class="metric-label">n_eff</div>
+              <div class="metric-val">${Number(item.n_eff ?? 0).toFixed(2)}</div>
+            </div>
+          </div>
+          <div class="muted">
+            Code rubric: <strong>${item.q_code_applicable ? "applied" : "not applied (zero code penalty)"}</strong>
+            &middot; Rubric <span class="mono">${esc(item.rubric_version || "rvp-v1.0-provisional")}</span>
+          </div>
+          ${item.reason_codes && item.reason_codes.length ? `
+            <div class="chips">${item.reason_codes.map(rc => `<span class="chip">${esc(rc)}</span>`).join("")}</div>
+          ` : ""}
+        </article>
+      `).join("");
+    }
+
+    function renderTasks() {
+      const container = document.getElementById("tab-tasks");
+      const header = `<div class="precedence"><strong>HDEC Precedence:</strong> ${HDEC_ORDER.join(" &gt; ")}</div>`;
+      if (!state.tasks.length) {
+        container.innerHTML = header + `<div class="card muted">No tasks registered on node.</div>`;
+        return;
+      }
+      container.innerHTML = header + state.tasks.map(t => `
+        <article class="card">
+          <div class="card-header">
+            <div>
+              <div class="card-title">${esc(t.task_id)}</div>
+              <div class="muted">${esc(t.task_type)} &middot; mem: ${esc(t.memory_category || "working")}</div>
+            </div>
+            <span class="badge ${t.state === "INFEASIBLE" || t.state === "FAILED" ? "badge-warn" : "badge-tier2"}">${esc(t.state)}</span>
+          </div>
+          <div class="meta-row">
+            <span class="chip">mode=${esc(t.hdec_mode)}</span>
+            <span class="chip">node=${esc(t.target_node_id || "auto")}</span>
+            <span class="chip">fencing=${esc(t.current_fencing_token ?? t.fencing_token ?? 0)}</span>
+            <span class="chip">chk=${esc(t.checkpoint_id || "none")}</span>
+          </div>
+          ${t.depends_on_task_ids && t.depends_on_task_ids.length ? `
+            <div class="muted">DAG depends on: <span class="mono">${t.depends_on_task_ids.map(esc).join(", ")}</span></div>
+          ` : ""}
+          ${t.infeasible_reason ? `<div style="color:var(--rose);font-size:12px;margin-top:4px;">Infeasible: ${esc(t.infeasible_reason)}</div>` : ""}
+          <div class="override-grid">
+            ${HDEC_ORDER.map(m => `
+              <button class="${t.hdec_mode === m ? "selected" : ""}" data-override-task="${esc(t.task_id)}" data-override-mode="${m}" data-override-target="${esc(t.target_node_id || "")}">${m}</button>
+            `).join("")}
+          </div>
+        </article>
+      `).join("");
+    }
+
+    function renderNodes() {
+      const container = document.getElementById("tab-nodes");
+      if (!state.nodes.length) {
+        container.innerHTML = `<div class="card muted">No nodes registered.</div>`;
+        return;
+      }
+      container.innerHTML = state.nodes.map(n => `
+        <article class="card">
+          <div class="card-header">
+            <div>
+              <div class="card-title">${esc(n.node_id)}</div>
+              <div class="muted">${esc(n.runtime_kind)} · trust tier ${esc(n.granted_tier || "T3")}${n.trust_tier_claim && n.trust_tier_claim !== n.granted_tier ? " (claimed " + esc(n.trust_tier_claim) + ", not verified)" : ""}</div>
+            </div>
+            <span class="badge ${n.healthy ? "badge-live" : "badge-warn"}">${n.healthy ? "HEALTHY" : "OFFLINE"}</span>
+          </div>
+          <div class="meta-row">
+            <span class="chip">${esc(n.available_cpu_cores)} cores</span>
+            <span class="chip">${esc(n.available_memory_mb)} MB RAM</span>
+            <span class="chip">${esc(n.agent_id)}</span>
+          </div>
+          <div class="chips">
+            ${(n.capabilities || []).map(c => `<span class="chip">${esc(c)}</span>`).join("")}
+            ${(n.tags || []).map(tg => `<span class="chip">#${esc(tg)}</span>`).join("")}
+          </div>
+        </article>
+      `).join("");
+    }
+
+    function renderAudit() {
+      const container = document.getElementById("tab-audit");
+      if (!state.audit.length) {
+        container.innerHTML = `<div class="card muted">No audit records yet.</div>`;
+        return;
+      }
+      container.innerHTML = `<div class="card">${state.audit.map(a => `
+        <div class="audit-item">
+          <div><strong class="mono">${esc(a.action || a.event_type || "event")}</strong> &middot; <span class="muted">${esc(a.entity || a.entity_id || "")}</span></div>
+          <div class="muted">${esc(a.detail || a.details_json || JSON.stringify(a))}</div>
+        </div>
+      `).join("")}</div>`;
+    }
+
+    function renderAll() {
+      updateModeBadge();
+      renderDiscovery();
+      renderTasks();
+      renderNodes();
+      renderAudit();
+      if (typeof renderIpfs === 'function') renderIpfs();
+      if (typeof renderLtn === 'function') renderLtn();
+    }
+
+    function renderIpfs() {
+      const el = document.getElementById("tab-ipfs");
+      if (!state.live || !state.ipfs) {
+        el.innerHTML = `<div class="card muted">Connect to a live node to see its IPFS peer ID, libp2p peers, and quarantined (unverified) content. Content is only ingested when its bytes recompute to the certified CID.</div>`;
+        return;
+      }
+      if (state.ipfs.error) {
+        el.innerHTML = `<div class="card muted">${esc(state.ipfs.error)}</div>`;
+        return;
+      }
+      const peers = state.ipfs.peers.map(p =>
+        `<div class="card"><div class="card-title mono">${esc(p.peer_id)}</div>
+         <div class="muted mono">${esc((p.multiaddrs || []).join(" "))}</div></div>`).join("");
+      const quar = state.ipfs.quarantine.map(q =>
+        `<div class="card"><span class="badge badge-warn">QUARANTINED</span>
+         <div class="mono">${esc(q.claimed_cid)}</div>
+         <div class="muted">${esc((q.reason_codes || []).join(", "))} · ${esc(q.trust_scope || "global")}${q.ltn_id ? ":" + esc(q.ltn_id) : ""}</div>
+         <div class="muted">${esc((q.reasons || []).join("; "))}</div></div>`).join("");
+      el.innerHTML =
+        `<div class="card"><div class="card-title">This node (libp2p peer ID)</div>
+         <div class="mono">${esc(state.ipfs.id.peer_id || "")}</div>
+         <div class="muted mono">${esc((state.ipfs.id.multiaddrs || []).join(" "))}</div></div>`
+        + (peers || `<div class="card muted">No connected peers yet.</div>`)
+        + (quar ? `<h2>Quarantine (failed CID/certificate verification)</h2>` + quar : "");
+    }
+
+    function renderLtn() {
+      const el = document.getElementById("tab-ltn");
+      if (!state.live || !state.scopes) {
+        el.innerHTML = `<div class="card muted">Connect to a live node to see trust scopes: the global mesh registry and any Localized Trust Networks (LTNs) this node has explicitly accepted. Trust is never implicit; LTN content is only accepted inside its scope unless a federation link exists.</div>`;
+        return;
+      }
+      const who = state.whoami
+        ? `<div class="card"><div class="card-title">You</div><div>${esc(state.whoami.principal_id)} (${esc(state.whoami.kind)})</div><div class="muted mono">scopes: ${esc((state.whoami.scopes || []).join(" "))}</div></div>`
+        : "";
+      const cards = state.scopes.map(sc =>
+        `<div class="card"><div class="card-title">${esc(sc.scope)}</div>
+         ${sc.name ? `<div>${esc(sc.name)}</div>` : ""}
+         <div class="muted">trusted signers: ${esc((sc.trusted_signers || []).join(", ") || "none")}</div>
+         ${sc.authority_certificate_cid ? `<div class="muted mono">authority: ${esc(sc.authority_certificate_cid)}</div>` : ""}
+         </div>`).join("");
+      const ident = state.identity
+        ? `<div class="card"><div class="card-title">Node identity (pinned)</div><div class="mono">${esc(state.identity.fingerprint || "")}</div><div class="muted">A fingerprint change on connect is treated as possible MITM and refused.</div></div>`
+        : "";
+      el.innerHTML = who + ident + cards;
+    }
+
+    function selectTab(name) {
+      state.activeTab = name;
+      document.querySelectorAll(".tab-btn").forEach(b => {
+        b.classList.toggle("active", b.dataset.tab === name);
+      });
+      ["discovery", "tasks", "nodes", "audit", "ipfs", "ltn"].forEach(t => {
+        document.getElementById("tab-" + t).classList.toggle("hidden", t !== name);
+      });
+    }
+
+    async function fetchJson(path, init) {
+      const url = state.baseUrl.replace(/\/$/, "") + path;
+      const resp = await fetch(url, {
+        ...init,
+        headers: {
+          "Content-Type": "application/json",
+          ...(state.apiToken ? { "Authorization": "Bearer " + state.apiToken } : {}),
+          ...(init && init.headers ? init.headers : {})
+        }
+      });
+      if (!resp.ok) {
+        throw new Error(`HTTP ${resp.status} ${path}`);
+      }
+      return resp.json();
+    }
+
+    async function connectLive() {
+      const input = document.getElementById("nodeUrlInput").value.trim().replace(/\/$/, "");
+      if (!input) {
+        setStatus("Enter a valid node REST URL (e.g. http://192.168.1.50:8080).", true);
+        return;
+      }
+      state.baseUrl = input;
+      const newProfile = document.getElementById("profileInput").value.trim() || "default";
+      if (state.profile && state.profile !== newProfile) {
+        // Profile switch: clear previous profile's in-memory token.
+        state.apiToken = "";
+        document.getElementById("apiTokenInput").value = "";
+      }
+      state.profile = newProfile;
+      state.apiToken = document.getElementById("apiTokenInput").value.trim();
+      if (window.AndroidOperator && window.AndroidOperator.secureStorageAvailable &&
+          !window.AndroidOperator.secureStorageAvailable()) {
+        setStatus("Secure storage unavailable: tokens will not be saved on this device.", true);
+        notify("Secure storage unavailable");
+      }
+      if (!state.apiToken && window.AndroidOperator && window.AndroidOperator.getProfileToken) {
+        state.apiToken = window.AndroidOperator.getProfileToken(state.profile) || "";
+        document.getElementById("apiTokenInput").value = state.apiToken;
+      }
+      if (window.AndroidOperator && window.AndroidOperator.saveNodeUrl) {
+        window.AndroidOperator.saveNodeUrl(input);
+      }
+      if (window.AndroidOperator && window.AndroidOperator.saveApiToken) {
+        window.AndroidOperator.saveApiToken(state.apiToken);
+      }
+      if (window.AndroidOperator && window.AndroidOperator.saveProfileToken) {
+        const saved = window.AndroidOperator.saveProfileToken(state.profile, state.apiToken);
+        if (saved === false) {
+          setStatus("Secure storage unavailable: token not persisted.", true);
+        }
+      }
+      setStatus(`Connecting to ${input}...`);
+      try {
+        const [health, disc, taskRes, nodeRes, auditRes] = await Promise.all([
+          fetchJson("/health"),
+          fetchJson("/discovery"),
+          fetchJson("/tasks"),
+          fetchJson("/nodes"),
+          fetchJson("/audit")
+        ]);
+        state.live = true;
+        state.discovery = disc.items || [];
+        state.tasks = taskRes.tasks || [];
+        state.nodes = nodeRes.nodes || [];
+        state.audit = auditRes.audit || [];
+        // MITM defence: pin the node identity fingerprint (TOFU per profile).
+        try {
+          const identity = await fetchJson("/identity");
+          if (!validateResponseShape(identity, ["signer_id", "fingerprint", "signature_hex"])) {
+            throw new Error("malformed identity announcement");
+          }
+          const fp = identity.fingerprint || health.identity_fingerprint || "";
+          if (window.AndroidOperator && window.AndroidOperator.getPinnedFingerprint) {
+            const pinned = window.AndroidOperator.getPinnedFingerprint(state.profile);
+            if (pinned && fp && pinned !== fp) {
+              state.live = false;
+              setStatus("WARNING: node identity fingerprint changed for profile " +
+                state.profile + " (pinned " + pinned + ", now " + fp +
+                "). Possible MITM or key rotation — connection refused until you re-pin.", true);
+              notify("Identity fingerprint mismatch!");
+              renderAll();
+              return;
+            }
+            if (!pinned && fp) window.AndroidOperator.savePinnedFingerprint(state.profile, fp);
+          }
+          state.identity = identity;
+        } catch (e) { state.identity = null; }
+        try {
+          const [scopesRes, whoamiRes] = await Promise.all([
+            fetchJson("/scopes"), fetchJson("/whoami")
+          ]);
+          state.scopes = scopesRes.scopes || [];
+          state.whoami = whoamiRes.principal || null;
+        } catch (e) { state.scopes = null; state.whoami = null; }
+        try {
+          const [ipfsId, ipfsPeers, quarantine] = await Promise.all([
+            fetchJson("/ipfs/id"), fetchJson("/ipfs/peers"), fetchJson("/quarantine")
+          ]);
+          state.ipfs = { id: ipfsId, peers: ipfsPeers.peers || [], quarantine: quarantine.quarantine || [] };
+        } catch (e) {
+          state.ipfs = { error: "IPFS/libp2p bridge not reachable from node (" + e.message + ")" };
+        }
+        setStatus(`Live node v${health.version || "0.3.0"} (${health.signer_algorithm || "ed25519"}) • Redaction enforced`);
+        notify("Connected to live node");
+        renderAll();
+      } catch (err) {
+        state.live = false;
+        setStatus(`Could not reach ${input} (${err.message}). Showing offline demo data.`, true);
+        renderAll();
+      }
+    }
+
+    function switchToDemo() {
+      state.live = false;
+      state.discovery = [...DEMO_DISCOVERY];
+      state.tasks = JSON.parse(JSON.stringify(DEMO_TASKS));
+      state.nodes = [...DEMO_NODES];
+      state.audit = [...DEMO_AUDIT];
+      setStatus("Offline demo mode active (Tier 1/2/3 discovery + HDEC simulator).");
+      renderAll();
+    }
+
+    async function overrideTask(taskId, mode, targetNodeId) {
+      if (!state.live) {
+        state.tasks = state.tasks.map(t =>
+          t.task_id === taskId ? { ...t, hdec_mode: mode, infeasible_reason: null } : t
+        );
+        state.audit.unshift({
+          action: "hdec_override_simulated",
+          entity: taskId,
+          detail: `Simulated ${mode} override locally (offline demo)`
+        });
+        setStatus(`Demo override: ${taskId} → ${mode}`);
+        notify(`${taskId} → ${mode}`);
+        renderTasks();
+        renderAudit();
+        return;
+      }
+      try {
+        const updated = await fetchJson(`/tasks/${encodeURIComponent(taskId)}/override`, {
+          method: "POST",
+          body: JSON.stringify({
+            mode,
+            target_node_id: targetNodeId || undefined,
+            reason: "android_operator_ui_override"
+          })
+        });
+        state.tasks = state.tasks.map(t => (t.task_id === taskId ? updated : t));
+        setStatus(`Updated ${taskId} → ${mode}`);
+        notify(`Updated ${taskId} → ${mode}`);
+        renderTasks();
+      } catch (err) {
+        setStatus(`Override failed: ${err.message}`, true);
+      }
+    }
+
+    document.addEventListener("click", (ev) => {
+      const btn = ev.target.closest("[data-override-task]");
+      if (btn) overrideTask(btn.dataset.overrideTask, btn.dataset.overrideMode, btn.dataset.overrideTarget);
+    });
+
+    (function init() {
+      let saved = "http://127.0.0.1:8080";
+      if (window.AndroidOperator && window.AndroidOperator.getSavedNodeUrl) {
+        saved = window.AndroidOperator.getSavedNodeUrl() || saved;
+      }
+      document.getElementById("nodeUrlInput").value = saved;
+      if (window.AndroidOperator && window.AndroidOperator.getSavedApiToken) {
+        state.apiToken = window.AndroidOperator.getSavedApiToken() || "";
+        document.getElementById("apiTokenInput").value = state.apiToken;
+      }
+      state.baseUrl = saved;
+      setStatus("Offline demo ready. Enter your LAN run_node.py URL and tap Connect for live data.");
+      renderAll();
+    })();
+  </script>
+</body>
+</html>
